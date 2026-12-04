@@ -2,102 +2,244 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Track Show/Hide</title>
+  <!-- LUNA look: the ui-kit's list window pattern. Every color and size comes from its tokens. -->
+  <link rel="stylesheet" href="vendor/luna-ui-kit/tokens.css">
   <style>
-    :root { color-scheme: dark; --accent: #F7C449; --bg: #151515; --panel: #1e1e1e; --line: #2a2a2a; --muted: #8a8a8a; }
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; background: var(--bg); color: #ddd; font: 13px -apple-system, Helvetica, sans-serif; display: flex; flex-direction: column; height: 100vh; user-select: none; }
-    header { padding: 10px 10px 8px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-    .row { display: flex; gap: 6px; align-items: center; }
-    input[type=search], input[type=text] { flex: 1; min-width: 0; font: inherit; background: #111; color: #ddd; border: 1px solid #3a3a3a; border-radius: 6px; padding: 6px 8px; outline: none; user-select: text; }
-    input:focus { border-color: var(--accent); }
-    button, select { font: 12px -apple-system, Helvetica, sans-serif; background: #2a2a2a; color: #ddd; border: 1px solid #444; border-radius: 5px; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
-    button:hover:not(:disabled) { border-color: #666; }
-    button:disabled { opacity: .4; cursor: default; }
-    button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
-    button.danger { color: #ff8a80; }
-    .actions { flex-wrap: wrap; }
-    .actions button { flex: 1 1 auto; }
-    #summary { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
-    #status { color: var(--muted); }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--luna-list-color-list-body);
+      color: var(--luna-list-color-text-row);
+      font-family: var(--luna-list-font-family);
+      font-weight: var(--luna-list-font-weight);
+      font-size: var(--luna-list-font-size);
+      user-select: none;
+      overflow-y: auto;
+    }
+    :where(body) button, :where(body) select, :where(body) input { -webkit-appearance: none; appearance: none; margin: 0; font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+    :where(body) button { cursor: pointer; }
+    :where(body) button:disabled { opacity: 0.4; cursor: default; }
+    :focus { outline: none; }
+    :focus-visible { outline: var(--luna-list-size-stroke) solid var(--luna-list-footer-action-border); outline-offset: 1px; }
+    .truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    /* Presets */
-    .section-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-    .section-head button { text-transform: none; letter-spacing: 0; padding: 2px 8px; font-size: 11px; }
-    .section-head button.on { background: var(--accent); color: #000; border-color: var(--accent); }
-    #presets { display: flex; flex-wrap: wrap; gap: 5px; }
-    .chip { border-radius: 12px; padding: 4px 10px; background: #262626; border: 1px solid #3a3a3a; }
-    .chip.custom { border-color: #5a4b22; }
-    .chip.active { background: var(--accent); color: #000; border-color: var(--accent); }
-    .chip.add { border-style: dashed; color: var(--muted); }
-    .chip .n { color: inherit; opacity: .55; margin-left: 4px; font-size: 10px; }
-    .hint { color: #666; font-size: 10px; }
-    .panel { background: #181818; border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .edit-row { display: flex; gap: 5px; align-items: center; }
-    .edit-row .count { color: var(--muted); font-size: 11px; min-width: 22px; text-align: right; }
+    /* Top tools: a grid on the dark body. Row 1: the light cluster and help; row 2: search. */
+    .tools {
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--luna-list-tools-height);
+      gap: var(--luna-list-tools-gap);
+      padding: var(--luna-list-tools-inset) var(--luna-list-tools-inset) var(--luna-list-tools-header-gap);
+    }
+    .tools > * { height: var(--luna-list-tools-height); min-width: 0; }
+    .tools .search { grid-column: 1 / -1; }
 
-    main { flex: 1; overflow: auto; }
-    .track { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 30px; border-bottom: 1px solid #202020; cursor: pointer; }
-    .track:hover { background: #1c1c1c; }
-    .track .swatch { width: 4px; height: 18px; border-radius: 2px; flex: none; }
-    .track .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track .type { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-    main { touch-action: none; }
-    .track.anchor { box-shadow: inset 2px 0 0 var(--accent); }
-    .track.painting { background: #232016; }
-    .track .eye { width: 26px; height: 22px; padding: 0; display: grid; place-items: center; color: var(--accent); }
-    .track .eye svg { width: 16px; height: 16px; }
-    .track.hidden .name, .track.hidden .type { color: #5a5a5a; }
-    .track.hidden .swatch { opacity: .3; }
-    .track.hidden .eye { color: #555; }
-    .track.in-folder .name { padding-left: 12px; }
-    #empty { color: var(--muted); padding: 20px 12px; text-align: center; }
+    /* The cluster: one background in the stroke color draws the outline and dividers. */
+    .cluster {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--luna-list-size-stroke);
+      padding: var(--luna-list-size-stroke);
+      background: var(--luna-list-color-border);
+      border-radius: var(--luna-list-tools-radius);
+    }
+    .pbtn {
+      display: flex; align-items: center; justify-content: center;
+      min-width: 0; height: 100%; padding: 0 6px;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      text-transform: uppercase;
+      font-size: var(--luna-list-tools-toggle-font-size);
+      background: var(--luna-list-tools-primary-fill);
+      color: var(--luna-list-tools-primary-text);
+    }
+    .pbtn:first-child { border-radius: calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) 0 0 calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)); }
+    .pbtn:last-child { border-radius: 0 calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) 0; }
+    .pbtn:hover:not(:disabled) { background: var(--luna-list-tools-primary-fill-hover); }
+    .pbtn:disabled { opacity: 1; color: var(--luna-list-tools-primary-text-disabled); }
+    .pbtn:focus-visible { position: relative; z-index: 1; }
+
+    /* Field buttons on the dark body: help, preset chips, panel buttons. */
+    .tbtn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 0;
+      background: var(--luna-list-tools-field);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-color-border);
+      border-radius: var(--luna-list-tools-radius);
+      color: var(--luna-list-tools-text);
+    }
+    .tbtn:hover:not(:disabled), .tbtn[aria-expanded="true"] { color: var(--luna-list-tools-text-hover); }
+    .tbtn[aria-pressed="true"] { background: var(--luna-list-tools-toggle-selected); color: var(--luna-list-tools-text-hover); }
+    .tbtn.label { height: var(--luna-list-title-button-height); padding: 0 var(--luna-list-title-button-padding); font-size: var(--luna-list-tools-toggle-font-size); text-transform: uppercase; white-space: nowrap; }
+
+    .search { position: relative; background: var(--luna-list-tools-field); border: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-radius: var(--luna-list-tools-radius); }
+    .search::before { content: ""; position: absolute; left: 7px; top: 5px; width: 16px; height: 16px; background: var(--luna-list-icon-search) center / contain no-repeat; pointer-events: none; }
+    .search input { width: 100%; height: 100%; padding: 0 8px 0 32px; border-radius: inherit; background: transparent; color: var(--luna-list-color-text-row); outline: none; user-select: text; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search:focus-within { border-color: var(--luna-list-footer-action-border); }
+
+    /* Panels between the tools and the column header. */
+    .panel {
+      flex: none;
+      margin: 0 var(--luna-list-tools-inset) var(--luna-list-tools-header-gap);
+      padding: 6px 8px;
+      background: var(--luna-list-tools-field);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-color-border);
+      border-radius: var(--luna-list-size-radius);
+      color: var(--luna-list-color-text-detail);
+      line-height: 18px;
+    }
+    .panel p { margin: 0; }
+
+    /* Presets: a heading with Save and Edit, then the preset buttons, wrapping. */
+    .presets { flex: none; padding: 0 var(--luna-list-tools-inset) var(--luna-list-tools-header-gap); display: flex; flex-direction: column; gap: var(--luna-list-tools-gap); }
+    .sec-head { display: flex; align-items: center; gap: var(--luna-list-tools-gap); min-height: var(--luna-list-title-button-height); }
+    .sec-head h2 { flex: 1; min-width: 0; margin: 0; font: inherit; color: var(--luna-list-color-text-header); }
+    #presets { display: flex; flex-wrap: wrap; gap: var(--luna-list-tools-gap); }
+    .preset { height: var(--luna-list-title-button-height); max-width: 100%; padding: 0 var(--luna-list-title-button-padding); gap: 6px; }
+    .preset .n { color: var(--luna-list-color-text-index); font-size: var(--luna-list-tools-toggle-font-size); }
+    .preset[aria-pressed="true"] .n { color: inherit; }
+    .preset.custom::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--luna-list-color-current); flex: none; }
+
+    /* Forms: footer field rows (label column, 28 px fields). */
+    .form { display: flex; flex-direction: column; gap: var(--luna-list-footer-row-gap); padding: 8px var(--luna-list-footer-inset) var(--luna-list-footer-section-gap); background: var(--luna-list-color-list-body); }
+    .frow { display: grid; grid-template-columns: var(--luna-list-footer-label-column) minmax(0, 1fr); column-gap: var(--luna-list-footer-label-gap); align-items: center; }
+    .frow label { color: var(--luna-list-footer-label); }
+    .field { width: 100%; height: var(--luna-list-footer-field-height); padding: 0 8px; background: var(--luna-list-footer-field); border: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-radius: var(--luna-list-tools-radius); color: var(--luna-list-color-text-row); user-select: text; }
+    .field:focus { border-color: var(--luna-list-footer-action-border); }
+    select.field { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--luna-list-footer-stepper-glyph) 50%); background-size: var(--luna-list-footer-stepper-indicator) var(--luna-list-footer-stepper-indicator); background-repeat: no-repeat; background-position: right 4px bottom 4px; }
+    .note { color: var(--luna-list-color-text-detail); }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--luna-list-footer-action-gap-row) var(--luna-list-footer-action-gap-column); align-items: center; }
+    .act {
+      height: var(--luna-list-footer-action-height); padding: 0 10px;
+      background: var(--luna-list-footer-action);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-footer-action-border);
+      border-radius: var(--luna-list-footer-action-radius);
+      color: var(--luna-list-footer-heading);
+      text-transform: uppercase; font-size: var(--luna-list-tools-toggle-font-size); white-space: nowrap;
+    }
+    .act:hover:not(:disabled) { filter: brightness(1.12); }
+    .act.quiet { background: var(--luna-list-tools-field); border-color: var(--luna-list-color-border); color: var(--luna-list-tools-text); }
+    .act.quiet:hover:not(:disabled) { filter: none; color: var(--luna-list-tools-text-hover); }
+    .spacer { flex: 1; }
+    .edit-row { display: grid; grid-template-columns: minmax(0, 1fr) 26px auto auto; gap: var(--luna-list-tools-gap); align-items: center; }
+    .edit-row .count { color: var(--luna-list-color-text-index); text-align: right; }
+
+    /* Matching: actions on the rows the filter lists. */
+    .strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--luna-list-footer-action-gap-row) var(--luna-list-footer-action-gap-column); padding: 0 var(--luna-list-tools-inset) var(--luna-list-tools-header-gap); }
+    .strip .what { flex: 1 1 auto; color: var(--luna-list-color-text-header); }
+
+    /* Column header and rows share one grid: index, name (with chip), type, shown. */
+    .head, .row { display: grid; grid-template-columns: var(--luna-list-size-index-column) minmax(var(--luna-list-size-name-column-min), 1fr) 62px 34px; }
+    .head { flex: none; height: var(--luna-list-size-header-height); line-height: 25px; background: var(--luna-list-color-column-header); border-top: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-bottom: var(--luna-list-size-stroke) solid var(--luna-list-color-border); color: var(--luna-list-color-text-header); }
+    .head > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .head > span + span { border-left: var(--luna-list-size-stroke) solid var(--luna-list-color-border); padding-left: calc(var(--luna-list-size-cell-padding-left) - var(--luna-list-size-stroke)); }
+    .head .c-num { text-align: center; }
+    .head .c-name { padding-left: calc(var(--luna-list-size-name-inset) - var(--luna-list-size-stroke)); }
+    .head .c-eye { padding-left: 0; text-align: center; }
+
+    /* The list keeps at least four rows; a panel too short for that scrolls as a whole. */
+    main { flex: 1; min-height: calc(var(--luna-list-size-row-height) * 4); overflow-y: auto; touch-action: none; }
+    main:focus-visible { outline-offset: -2px; }
+    .row { height: var(--luna-list-size-row-height); line-height: var(--luna-list-size-row-height); cursor: default; }
+    .row > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .row[aria-selected="true"], .row.painting { background: var(--luna-list-color-selected-row); }
+    .row .c-num { text-align: center; color: var(--luna-list-color-text-index); }
+    .row .c-name { display: flex; align-items: center; gap: var(--luna-list-chip-gap); padding-left: var(--luna-list-chip-inset); }
+    .row.in-folder .c-name { padding-left: calc(var(--luna-list-chip-inset) * 2); }
+    .row .c-name .label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .chip { flex: none; box-sizing: content-box; width: var(--luna-list-chip-fill); height: var(--luna-list-chip-fill); border: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-radius: var(--luna-list-chip-radius); }
+    .row .c-type { padding: 0 var(--luna-list-size-cell-padding-right) 0 var(--luna-list-size-cell-padding-left); color: var(--luna-list-color-text-detail); }
+    .row .c-eye { display: flex; align-items: center; justify-content: center; color: var(--luna-list-color-text-header); }
+    .row .c-eye svg { width: 15px; height: 15px; }
+    .row.is-hidden .c-name .label, .row.is-hidden .c-type, .row.is-hidden .c-num { color: var(--luna-list-color-text-index); opacity: 0.45; }
+    .row.is-hidden .chip { opacity: 0.3; }
+    .row.is-hidden .c-eye { color: var(--luna-list-color-text-index); opacity: 0.6; }
+    /* A very narrow panel (or a big zoom): drop the Type column so names keep their room. */
+    @media (max-width: 260px) {
+      .head, .row { grid-template-columns: var(--luna-list-size-index-column) minmax(0, 1fr) 30px; }
+      .head > span:nth-child(3), .row .c-type { display: none; }
+      .pbtn { padding: 0 2px; }
+    }
+    .empty { padding: 20px 12px; text-align: center; color: var(--luna-list-color-text-detail); }
+
+    /* Footer: actions on what is selected in LUNA, then the count and status. */
+    footer { flex: none; border-top: var(--luna-list-size-stroke) solid var(--luna-list-color-border); }
+    .band { height: var(--luna-list-size-header-height); line-height: 25px; text-align: center; background: var(--luna-list-color-column-header); border-bottom: var(--luna-list-size-stroke) solid var(--luna-list-color-border); color: var(--luna-list-footer-heading); padding: 0 8px; }
+    footer .actions { padding: var(--luna-list-footer-section-gap) var(--luna-list-footer-inset); }
+    footer .actions .act { flex: 1 1 auto; }
+    .status { display: flex; justify-content: space-between; gap: 8px; padding: 0 var(--luna-list-footer-inset) 6px; color: var(--luna-list-color-text-detail); }
+    .status > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="section-head"><span>Presets</span><button id="editPresets" title="Rename, update or delete your presets">Edit</button></div>
-    <div id="presets"></div>
-    <div class="hint" id="presetHint">Click: show only these · Shift-click: add to what's shown</div>
+  <div class="tools" role="group" aria-label="Show and hide">
+    <div class="cluster" role="group" aria-label="Every track">
+      <button type="button" class="pbtn" id="showAll" title="Show every track">Show All</button>
+      <button type="button" class="pbtn" id="hideAll" title="Hide every track">Hide All</button>
+      <button type="button" class="pbtn" id="invert" title="Swap shown and hidden tracks">Invert</button>
+    </div>
+    <button type="button" class="tbtn" id="help" aria-label="How to use" aria-expanded="false" aria-controls="helpPanel" title="How to use">?</button>
+    <div class="search"><input type="search" id="search" aria-label="Filter tracks by name or type" autocomplete="off" spellcheck="false"></div>
+  </div>
 
-    <div class="panel" id="savePanel" hidden>
-      <div class="row">
-        <input id="presetName" type="text" placeholder="Preset name, e.g. Drums" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="row">
-        <select id="presetSource">
-          <option value="shown">Tracks shown now</option>
-          <option value="selected">Tracks selected in LUNA</option>
-        </select>
-        <span class="hint" id="saveCount"></span>
-        <span style="flex:1"></span>
-        <button id="saveCancel">Cancel</button>
-        <button id="saveConfirm" class="primary">Save</button>
-      </div>
-    </div>
+  <div class="panel" id="helpPanel" hidden>
+    <p>Click a track to show or hide it. Shift-click another to do the same to every track between. Drag across tracks to paint them.</p>
+    <p>Keys: Up/Down move, Enter shows or hides, Shift+Enter does the range.</p>
+    <p>Presets: click to show only those tracks, Shift-click to add them.</p>
+  </div>
 
-    <div class="panel" id="editPanel" hidden></div>
+  <div class="strip" id="matchActions" hidden>
+    <span class="what truncate" id="matchCount"></span>
+    <button type="button" class="act" id="showMatching">Show</button>
+    <button type="button" class="act" id="hideMatching">Hide</button>
+    <button type="button" class="act" id="onlyMatching">Show Only</button>
+  </div>
 
-    <div class="row">
-      <input id="search" type="search" placeholder="Filter tracks" autocomplete="off" spellcheck="false">
+  <section class="presets" aria-labelledby="presetsHead">
+    <div class="sec-head">
+      <h2 id="presetsHead">PRESETS</h2>
+      <button type="button" class="tbtn label" id="openSave" aria-expanded="false" aria-controls="savePanel" title="Save the tracks shown now, or selected in LUNA, as a preset">+ Save</button>
+      <button type="button" class="tbtn label" id="editPresets" aria-pressed="false" title="Rename, update or delete your presets">Edit</button>
     </div>
-    <div class="row actions">
-      <button id="showAll" title="Show every track">Show All</button>
-      <button id="hideAll" title="Hide every track">Hide All</button>
-      <button id="onlySelected" title="Show only the tracks selected in LUNA">Show Selected Only</button>
-      <button id="hideSelected" title="Hide the tracks selected in LUNA">Hide Selected</button>
-      <button id="invert" title="Swap shown and hidden tracks">Invert</button>
+    <div id="presets" role="group" aria-labelledby="presetsHead"></div>
+  </section>
+
+  <div class="panel form" id="savePanel" hidden>
+    <div class="frow"><label for="presetName">Name</label><input class="field" id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Drums"></div>
+    <div class="frow"><label for="presetSource">Tracks</label>
+      <select class="field" id="presetSource">
+        <option value="shown">Shown now</option>
+        <option value="selected">Selected in LUNA</option>
+      </select>
     </div>
-    <div class="row actions" id="matchActions" hidden>
-      <button id="showMatching">Show Matching</button>
-      <button id="hideMatching">Hide Matching</button>
-      <button id="onlyMatching">Show Matching Only</button>
+    <div class="actions"><span class="note" id="saveCount"></span><span class="spacer"></span>
+      <button type="button" class="act quiet" id="saveCancel">Cancel</button>
+      <button type="button" class="act" id="saveConfirm">Save</button>
     </div>
-    <div class="hint">Click a track to show/hide · Shift-click to do the same to a range · Drag to paint</div>
-    <div id="summary"><span id="count"></span><span id="status">connecting...</span></div>
-  </header>
-  <main id="tracks"></main>
+  </div>
+
+  <div class="panel form" id="editPanel" hidden></div>
+
+  <div class="head" aria-hidden="true"><span class="c-num">#</span><span class="c-name">Name</span><span>Type</span><span class="c-eye">Show</span></div>
+  <main id="tracks" role="listbox" tabindex="0" aria-label="Tracks"></main>
+
+  <footer>
+    <div class="band truncate" id="selHead">SELECTED IN LUNA (0)</div>
+    <div class="actions" role="group" aria-labelledby="selHead">
+      <button type="button" class="act" id="onlySelected" title="Show only the tracks selected in LUNA">Show Only</button>
+      <button type="button" class="act" id="hideSelected" title="Hide the tracks selected in LUNA">Hide</button>
+    </div>
+    <div class="status"><span id="count"></span><span id="status">connecting...</span></div>
+  </footer>
+
   <script src="vendor/luna.global.js"></script>
   <script src="logic.js"></script>
   <script src="main.js"></script>

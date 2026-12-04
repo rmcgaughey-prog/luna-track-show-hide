@@ -2,7 +2,7 @@
     "package_name": "Track Show-Hide",
     "id": "com.track_show_hide",
     "title": "Track Show/Hide",
-    "version": "0.4.1",
+    "version": "0.5.3",
     "manufacturer": "R-McG",
     "description": "Show and hide tracks, buses and folders in the Timeline and Mixer: filter, click, shift-click or drag ranges, Show/Hide All, and presets by track type or your own saved views.",
     "categories": [
@@ -17,5 +17,8 @@
         "luna"
     ],
     "html": "index.html",
-    "target": "browser"
+    "target": "window",
+    "floating": true,
+    "width": 340,
+    "height": 680
 }

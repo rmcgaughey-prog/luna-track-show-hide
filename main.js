@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_SHUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.2 9.2 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>';
-const KIND_LABEL = { audio: 'audio', instrument: 'inst', midi: 'midi', video: 'video', bus: 'bus', folder: 'folder' };
+const KIND_LABEL = { audio: 'Audio', instrument: 'Inst', midi: 'MIDI', video: 'Video', bus: 'Bus', folder: 'Folder' };
 
 let luna;
 let session;
@@ -50,27 +50,24 @@ function renderPresets() {
   for (const p of allPresets()) {
     const b = document.createElement('button');
     const present = AddOnLogic.presentIds(session, p.ids);
-    b.className = `chip${p.stock ? '' : ' custom'}`;
-    b.classList.toggle('active', AddOnLogic.isActive(session, hidden, p.ids));
-    b.textContent = p.name;
+    b.type = 'button';
+    b.className = `tbtn preset${p.stock ? '' : ' custom'}`;
+    b.setAttribute('aria-pressed', String(AddOnLogic.isActive(session, hidden, p.ids)));
+    const label = document.createElement('span');
+    label.className = 'truncate';
+    label.textContent = p.name;
     const n = document.createElement('span');
     n.className = 'n';
     n.textContent = present.length;
-    b.appendChild(n);
+    b.append(label, n);
     b.disabled = present.length === 0;
     b.title = `${p.stock ? 'Built in' : 'Saved with this session'}: ${present.length} track(s). Shift-click to add to what's shown.`;
     b.onclick = (e) => act(() => AddOnLogic.recall(session, hidden, p.ids, { add: e.shiftKey }));
     root.appendChild(b);
   }
-  const add = document.createElement('button');
-  add.className = 'chip add';
-  add.textContent = '+ Save';
-  add.title = 'Save the tracks shown now (or selected in LUNA) as a preset';
-  add.disabled = !presets;
-  add.onclick = openSavePanel;
-  root.appendChild(add);
 
-  $('editPresets').classList.toggle('on', editing);
+  $('openSave').disabled = !presets;
+  $('editPresets').setAttribute('aria-pressed', String(editing));
   $('editPresets').disabled = !presets || (!editing && presets.list().length === 0);
   renderEditPanel();
   renderSaveCount();
@@ -91,7 +88,12 @@ function renderSaveCount() {
 }
 
 function openSavePanel() {
+  if (!$('savePanel').hidden) {
+    closeSavePanel();
+    return;
+  }
   $('savePanel').hidden = false;
+  $('openSave').setAttribute('aria-expanded', 'true');
   $('presetSource').value = 'shown';
   $('presetName').value = '';
   renderSaveCount();
@@ -99,7 +101,10 @@ function openSavePanel() {
 }
 
 function closeSavePanel() {
+  const hadFocus = $('savePanel').contains(document.activeElement);
   $('savePanel').hidden = true;
+  $('openSave').setAttribute('aria-expanded', 'false');
+  if (hadFocus) $('openSave').focus();
 }
 
 async function savePreset() {
@@ -128,9 +133,10 @@ function renderEditPanel() {
   for (const p of list) {
     const row = document.createElement('div');
     row.className = 'edit-row';
-    row.innerHTML = '<input type="text" spellcheck="false"><span class="count"></span><button class="upd" title="Replace with the tracks shown now">Update</button><button class="del danger">Delete</button>';
+    row.innerHTML = '<input class="field" type="text" spellcheck="false"><span class="count"></span><button type="button" class="act quiet upd" title="Replace with the tracks shown now">Update</button><button type="button" class="act quiet del">Delete</button>';
     const input = row.querySelector('input');
     input.value = p.name;
+    input.setAttribute('aria-label', `Rename preset ${p.name}`);
     const commit = () => {
       const v = input.value.trim();
       if (v && v !== p.name) act(() => presets.rename(p.id, v));
@@ -138,7 +144,7 @@ function renderEditPanel() {
     };
     input.onchange = commit;
     input.onkeydown = (e) => {
-      if (e.key === 'Enter') input.blur();
+      if (e.key === 'Enter' && !e.isComposing) input.blur();
       if (e.key === 'Escape') {
         input.value = p.name;
         input.blur();
@@ -152,7 +158,10 @@ function renderEditPanel() {
         $('status').textContent = `Updated "${p.name}"`;
       });
     const del = row.querySelector('.del');
-    if (armedDelete === p.id) del.textContent = 'Confirm';
+    if (armedDelete === p.id) {
+      del.textContent = 'Confirm';
+      del.classList.remove('quiet');
+    }
     del.onclick = () => {
       if (armedDelete !== p.id) {
         armedDelete = p.id;
@@ -174,13 +183,16 @@ function renderEditPanel() {
 // press and drag across rows to paint them. A drag previews locally and writes once on release.
 let listRows = []; // rows as listed (filtered), in order
 let listEls = [];
-let anchor = null; // { id, hide } of the last row clicked
+let anchor = null; // { id, hide } of the last row clicked or toggled
+let current = null; // id of the row the keyboard is on (drawn as the selected row)
 let drag = null; // { start, end, hide }
 let listStale = false; // a render arrived mid-drag
 
 function paintRow(el, isHidden) {
-  el.classList.toggle('hidden', isHidden);
-  el.querySelector('.eye').innerHTML = isHidden ? EYE_SHUT : EYE_OPEN;
+  el.classList.toggle('is-hidden', isHidden);
+  el.querySelector('.c-eye').innerHTML = isHidden ? EYE_SHUT : EYE_OPEN;
+  const row = listRows[Number(el.dataset.index)];
+  el.setAttribute('aria-label', `${row.name}, ${KIND_LABEL[row.kind] ?? row.kind}, ${isHidden ? 'hidden' : 'shown'}`);
 }
 
 function previewDrag() {
@@ -193,7 +205,7 @@ function previewDrag() {
 }
 
 function rowIndexAt(x, y) {
-  const el = document.elementFromPoint(x, y)?.closest('.track');
+  const el = document.elementFromPoint(x, y)?.closest('.row');
   return el ? Number(el.dataset.index) : null;
 }
 
@@ -227,12 +239,14 @@ function onPointerDown(e) {
     const from = listRows.findIndex((r) => r.id === anchor.id);
     if (from >= 0) {
       const ids = AddOnLogic.rangeIds(listRows, from, i);
+      setCurrent(row.id);
       act(() => hidden.setState(ids, anchor.hide));
       return;
     }
   }
   drag = { start: i, end: i, hide: !row.hidden };
   anchor = { id: row.id, hide: drag.hide };
+  setCurrent(row.id);
   lastPointerY = e.clientY;
   $('tracks').setPointerCapture(e.pointerId);
   previewDrag();
@@ -265,6 +279,18 @@ function onPointerUp(e) {
   });
 }
 
+/** Draw `id` as the keyboard's row and expose it to assistive tech. */
+function setCurrent(id) {
+  current = id;
+  const list = $('tracks');
+  listEls.forEach((el, i) => el.setAttribute('aria-selected', String(listRows[i].id === id)));
+  const at = listRows.findIndex((r) => r.id === id);
+  if (at >= 0) {
+    list.setAttribute('aria-activedescendant', listEls[at].id);
+    listEls[at].scrollIntoView({ block: 'nearest' });
+  } else list.removeAttribute('aria-activedescendant');
+}
+
 function renderList() {
   if (drag) {
     listStale = true;
@@ -272,35 +298,48 @@ function renderList() {
   }
   listStale = false;
   const root = $('tracks');
+  const all = AddOnLogic.channels(session).map((ch) => ch.id);
   const rows = AddOnLogic.rows(session, hidden, query());
   const scroll = root.scrollTop;
-  root.innerHTML = '';
   listRows = rows;
   listEls = rows.map((row, i) => {
     const el = document.createElement('div');
-    el.className = 'track';
+    el.className = 'row';
+    el.id = `row-${i}`;
+    el.setAttribute('role', 'option');
     el.dataset.index = i;
     el.classList.toggle('in-folder', !!row.folder);
-    el.classList.toggle('anchor', anchor?.id === row.id);
-    el.innerHTML = '<span class="swatch"></span><span class="name"></span><span class="type"></span><span class="eye"></span>';
-    el.querySelector('.swatch').style.background = row.color;
-    el.querySelector('.name').textContent = row.name;
-    el.querySelector('.type').textContent = KIND_LABEL[row.kind] ?? row.kind;
+    el.innerHTML = '<span class="c-num"></span><span class="c-name"><span class="chip"></span><span class="label"></span></span><span class="c-type"></span><span class="c-eye"></span>';
+    el.querySelector('.c-num').textContent = all.indexOf(row.id) + 1;
+    el.querySelector('.chip').style.background = row.color;
+    el.querySelector('.label').textContent = row.name;
+    el.querySelector('.c-type').textContent = KIND_LABEL[row.kind] ?? row.kind;
     paintRow(el, row.hidden);
-    root.appendChild(el);
     return el;
   });
+  if (rows.length) root.replaceChildren(...listEls);
+  else {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = query() ? 'No tracks match.' : 'No tracks in this session.';
+    root.replaceChildren(empty);
+  }
   root.scrollTop = scroll;
-  if (!rows.length) root.innerHTML = `<div id="empty">${query() ? 'No tracks match.' : 'No tracks in this session.'}</div>`;
+  if (!rows.some((r) => r.id === current)) current = null;
+  setCurrent(current);
 
   $('count').textContent = AddOnLogic.summary(session, hidden);
-  const selected = AddOnLogic.selectedIds(session).length > 0;
+  const selected = AddOnLogic.selectedIds(session).length;
+  $('selHead').textContent = `SELECTED IN LUNA (${selected})`;
   $('onlySelected').disabled = !selected;
   $('hideSelected').disabled = !selected;
   const shownCount = AddOnLogic.shownIds(session, hidden).length;
   $('showAll').disabled = shownCount === AddOnLogic.channels(session).length;
   $('hideAll').disabled = shownCount === 0;
+  $('invert').disabled = AddOnLogic.channels(session).length === 0;
   $('matchActions').hidden = !query().trim();
+  $('matchCount').textContent = `MATCHING (${rows.length})`;
+  for (const id of ['showMatching', 'hideMatching', 'onlyMatching']) $(id).disabled = rows.length === 0;
 }
 
 function render() {
@@ -386,6 +425,43 @@ function wireButtons() {
   $('hideMatching').onclick = () => act(() => hidden.hide(matchingIds()));
   $('onlyMatching').onclick = () => act(() => hidden.showOnly(matchingIds()));
 
+  // The list is a listbox: arrows, Home and End move; Enter shows or hides the row, Shift+Enter
+  // gives every row from the last one toggled the same state. Other keys go on to LUNA.
+  list.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || !listRows.length) return;
+    const at = listRows.findIndex((r) => r.id === current);
+    const last = listRows.length - 1;
+    const to = { ArrowUp: Math.max(0, at - 1), ArrowDown: at < 0 ? 0 : Math.min(last, at + 1), Home: 0, End: last }[e.key];
+    if (to !== undefined) {
+      e.preventDefault();
+      setCurrent(listRows[to].id);
+      return;
+    }
+    if (e.key === 'Enter' && at >= 0) {
+      e.preventDefault();
+      const row = listRows[at];
+      if (e.shiftKey && anchor) {
+        const from = listRows.findIndex((r) => r.id === anchor.id);
+        if (from >= 0) {
+          act(() => hidden.setState(AddOnLogic.rangeIds(listRows, from, at), anchor.hide));
+          return;
+        }
+      }
+      anchor = { id: row.id, hide: !row.hidden };
+      act(() => hidden.setState([row.id], anchor.hide));
+    }
+  });
+  list.addEventListener('focus', () => {
+    if (!current && listRows.length) setCurrent(listRows[0].id);
+  });
+
+  $('help').onclick = () => {
+    const open = $('helpPanel').hidden;
+    $('helpPanel').hidden = !open;
+    $('help').setAttribute('aria-expanded', String(open));
+  };
+  $('openSave').onclick = openSavePanel;
+
   $('editPresets').onclick = () => {
     editing = !editing;
     armedDelete = null;
@@ -394,7 +470,7 @@ function wireButtons() {
   $('presetName').oninput = renderSaveCount;
   $('presetSource').onchange = renderSaveCount;
   $('presetName').onkeydown = (e) => {
-    if (e.key === 'Enter') savePreset();
+    if (e.key === 'Enter' && !e.isComposing) savePreset();
     if (e.key === 'Escape') {
       closeSavePanel();
       e.preventDefault();
@@ -416,9 +492,9 @@ async function connect() {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
+  await luna.sessions.ready();
   // LUNA's undo, redo, play and record keys for anything this page does not handle itself.
   Luna.bindShortcuts(luna);
-  await luna.sessions.ready();
   luna.sessions.focused.onChange(bindSession);
   luna.sessions.items.onChange(bindSession);
   luna.status.onChange(() => {
@@ -426,5 +502,29 @@ async function connect() {
   });
   await bindSession();
 }
+
+// Space (with or without Shift or Cmd/Ctrl) is LUNA's transport. A browser presses a focused
+// button on Space, so on a focused button the page claims Space and presses the button once,
+// on release; anywhere else Space goes on to LUNA.
+let spaceButton = null;
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.isComposing) return;
+  if (e.code !== 'Space' || !(e.target instanceof HTMLButtonElement) || e.target.disabled) return;
+  e.preventDefault();
+  if (!e.repeat) spaceButton = e.target;
+});
+document.addEventListener('keyup', (e) => {
+  if (e.code !== 'Space' || !spaceButton) return;
+  e.preventDefault();
+  const target = spaceButton;
+  spaceButton = null;
+  if (target.isConnected && !target.disabled && document.activeElement === target) target.click();
+});
+document.addEventListener('focusout', (e) => {
+  if (e.target === spaceButton) spaceButton = null;
+});
+window.addEventListener('blur', () => {
+  spaceButton = null;
+});
 
 connect();
