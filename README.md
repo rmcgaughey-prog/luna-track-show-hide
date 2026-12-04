@@ -1,14 +1,20 @@
 # Track Show/Hide
 
-A LUNA Add On for showing and hiding tracks, buses and folders in the Timeline and Mixer.
+Big session, too many tracks? Show only what you're working on. Click, shift-click or drag to hide tracks, buses and folders in LUNA's Timeline and Mixer, or save views like "Drums" and "Vocals" and recall them in one click. Nothing is deleted: Show All brings everything back.
 
-Needs LUNA 3.1.2 or newer.
+![A 27-track mix in Track Show/Hide, with the built-in presets and three saved ones: Band, Drums and Vocals](docs/screenshot-all.jpg) ![One click on the Drums preset: the 11 drum tracks stay, the other 16 are hidden in LUNA](docs/screenshot-drums.jpg)
+
+- **Mixing a big session:** show just the drums, just the vocals, or just the buses, and switch in one click.
+- **Editing:** hide what you're not touching, so the Timeline fits on screen.
+- **Your own views:** save any set of tracks as a preset. Presets are saved with the session.
+
+Opens as a floating window from LUNA's Add Ons menu. Needs LUNA 3.1.2 or newer.
 
 ## Install
 
 Download `Track-Show-Hide-<version>.lunaaddon` from the latest
-[release](../../releases/latest) and double-click it. Open it from LUNA's Add Ons menu; it opens
-as a floating window. LUNA may need a relaunch before a newly installed Add On shows in the menu.
+[release](../../releases/latest) and double-click it, then open it from LUNA's Add Ons menu.
+LUNA may need a relaunch before a newly installed Add On shows in the menu.
 
 ## Use
 
