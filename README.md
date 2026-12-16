@@ -1,6 +1,6 @@
 # Track Show/Hide
 
-Too many tracks to see what you're working on? Press 1 for drums, 2 for vocals, 0 for everything. Track Show/Hide hides tracks, buses and folders in LUNA's Timeline and Mixer with one click or one key, and brings them back just as fast. Nothing is deleted or muted.
+Too many tracks? Track Show/Hide allows you to easily show or hide user-definable groups of tracks, buses and folders with one click or keystroke in LUNA's Timeline and Mixer.
 
 ![All 27 tracks of a mix, with the 0 key on All and saved presets on keys 1, 2 and 3](docs/all.jpg) ![After pressing 1: only the 12 drum tracks are shown in LUNA](docs/drums-on-key-1.jpg)
 
