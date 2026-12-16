@@ -162,7 +162,7 @@ class HiddenTracks {
 
 /**
  * The user's presets, kept in session storage: one record per preset with a `name` and a
- * `channels` field (a list of uids).
+ * `channels` field (a list of uids), and an optional `key` (1-9, or null for the next free one).
  */
 class PresetStore {
   constructor(session) {
@@ -181,6 +181,7 @@ class PresetStore {
         id,
         name: this.store.value(id, 'name').value,
         ids: this.store.value(id, 'channels').value ?? [],
+        key: this.store.value(id, 'key').value ?? null,
       }))
       .filter((p) => typeof p.name === 'string')
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
@@ -195,6 +196,7 @@ class PresetStore {
       for (const id of this.store.records.value ?? []) {
         inner.push(this.store.value(id, 'name').onChange(fn));
         inner.push(this.store.value(id, 'channels').onChange(fn));
+        inner.push(this.store.value(id, 'key').onChange(fn));
       }
     };
     const outer = this.store.records.onChange(() => {
@@ -241,6 +243,21 @@ class PresetStore {
 
   async remove(id) {
     await this.store.remove(id);
+  }
+
+  /** Give a preset key 1-9 (taking it from any other preset that had it), or null for automatic. */
+  async setKey(id, key) {
+    const k = Number.isInteger(key) && key >= 1 && key <= 9 ? key : null;
+    if (k !== null) {
+      for (const p of this.list()) if (p.id !== id && p.key === k) await this.#writeKey(p.id, null);
+    }
+    await this.#writeKey(id, k);
+  }
+
+  // Presets saved before 0.6.1 have no key field: add it the first time.
+  async #writeKey(id, key) {
+    if (this.store.value(id, 'key').value === undefined) await this.store.add(id, 'key', key);
+    else await this.store.set(id, 'key', key);
   }
 }
 
@@ -324,6 +341,48 @@ const AddOnLogic = {
     const present = AddOnLogic.presentIds(session, ids);
     if (add) await hidden.show(present);
     else await hidden.showOnly(present);
+  },
+
+  /**
+   * What a key press asks of the presets: `{ index, add }` for 1-9 (index 0-8 for the preset on
+   * that key; Shift adds it to what is shown) and `{ showAll: true }` for 0, from the top row or the numeric keypad.
+   * `null` for any other key, a key with Cmd, Ctrl or Option, or a key typed into a field.
+   */
+  presetKey(e) {
+    if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return null;
+    const t = e.target;
+    if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return null;
+    const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code ?? '');
+    if (!m) return null;
+    const n = Number(m[1]);
+    return n === 0 ? { showAll: true } : { index: n - 1, add: !!e.shiftKey };
+  },
+
+  /**
+   * Which key 1-9 each preset answers to, as a Map of preset id to number: first the keys the
+   * user chose (the first preset in the list wins a number two of them chose), then the
+   * remaining numbers, lowest first, for the other presets in list order. Presets past the
+   * ninth key get none.
+   */
+  assignKeys(list) {
+    const out = new Map();
+    const used = new Set();
+    for (const p of list) {
+      const k = p.key;
+      if (Number.isInteger(k) && k >= 1 && k <= 9 && !used.has(k)) {
+        out.set(p.id, k);
+        used.add(k);
+      }
+    }
+    let next = 1;
+    for (const p of list) {
+      if (out.has(p.id)) continue;
+      while (next <= 9 && used.has(next)) next++;
+      if (next > 9) break;
+      out.set(p.id, next);
+      used.add(next);
+    }
+    return out;
   },
 
   /** Whether what is shown now is exactly this preset. */

@@ -1,34 +1,80 @@
 # Track Show/Hide
 
-Big session, too many tracks? Show only what you're working on. Click, shift-click or drag to hide tracks, buses and folders in LUNA's Timeline and Mixer, or save views like "Drums" and "Vocals" and recall them in one click. Nothing is deleted: Show All brings everything back.
+Too many tracks to see what you're working on? Press 1 for drums, 2 for vocals, 0 for everything. Track Show/Hide hides tracks, buses and folders in LUNA's Timeline and Mixer with one click or one key, and brings them back just as fast. Nothing is deleted or muted.
 
-![A 27-track mix in Track Show/Hide, with the built-in presets and three saved ones: Band, Drums and Vocals](docs/screenshot-all.jpg) ![One click on the Drums preset: the 11 drum tracks stay, the other 16 are hidden in LUNA](docs/screenshot-drums.jpg)
+![All 27 tracks of a mix, with the 0 key on All and saved presets on keys 1, 2 and 3](docs/all.jpg) ![After pressing 1: only the 12 drum tracks are shown in LUNA](docs/drums-on-key-1.jpg)
 
-- **Mixing a big session:** show just the drums, just the vocals, or just the buses, and switch in one click.
-- **Editing:** hide what you're not touching, so the Timeline fits on screen.
-- **Your own views:** save any set of tracks as a preset. Presets are saved with the session.
+**Why you'll keep it open**
+
+- **Mix by section.** Jump between drums, vocals, guitars and buses without scrolling the
+  Mixer.
+- **Edit without the clutter.** Hide everything you're not touching, so the Timeline fits on
+  screen.
+- **Your views, on your keys.** Save any set of tracks as a preset and put it on 1-9. Presets
+  are saved with the session, so they're there next time you open it.
 
 Opens as a floating window from LUNA's Add Ons menu. Needs LUNA 3.1.2 or newer.
 
-## Install
+## Get started in a minute
 
-Download `Track-Show-Hide-<version>.lunaaddon` from the latest
-[release](../../releases/latest) and double-click it, then open it from LUNA's Add Ons menu.
-LUNA may need a relaunch before a newly installed Add On shows in the menu.
+1. **Install.** Download `Track-Show-Hide-<version>.lunaaddon` from the latest
+   [release](../../releases/latest) and double-click it. If it isn't in LUNA's Add Ons menu
+   yet, relaunch LUNA.
+2. **Open it** from the Add Ons menu. The window floats over LUNA; put it beside the Mixer or
+   Timeline.
+3. **Save your first preset.** Select the drum tracks in LUNA, click **+ Save**, choose
+   "Selected in LUNA", type "Drums" and save. It's now a button with a **1** on it.
+4. **Use it.** Click inside the window (the **KEYS** label lights up), then press **1** for
+   drums and **0** to show every track again.
 
-## Use
+Do the same for vocals, guitars, keys or buses, and you can move around the whole mix from
+the number keys.
 
-- Click a track to show or hide it. Shift-click another track to do the same to every track
-  in between. Drag across tracks to show or hide them all at once. From the keyboard, Up and
-  Down move through the list, Enter shows or hides, and Shift+Enter does the range.
-- Show All, Hide All and Invert act on the whole list. At the bottom, Show Only and Hide act
-  on the tracks selected in LUNA.
-- Type in the filter box to narrow the list by name or type. Show, Hide and Show Only then act
-  on the tracks that match.
-- Presets: the built-in ones show one type of track (Audio, Instrument, MIDI, Buses,
-  Folders). Click "+ Save" to save the tracks shown now, or the tracks selected in LUNA, as
-  your own preset. Click a preset to show only its tracks; Shift-click to add them to what is
-  shown. Your presets are saved with the session. Click Edit to rename, update or delete them.
+## Everyday use
+
+| To | Do this |
+| --- | --- |
+| Show only a preset's tracks | Click it, or press its number |
+| Add a preset to what's shown | Shift-click it, or press Shift + its number |
+| Show every track | Click **All**, or press **0** |
+| Show or hide one track | Click its eye, or its row |
+| Show or hide a run of tracks | Click one, then Shift-click another, or drag down the list |
+| Work on what you selected in LUNA | **Show Only** or **Hide** at the bottom |
+| Find tracks by name or type | Type in the filter box, then Show, Hide or Show Only the matches |
+| Swap shown and hidden | **Invert** |
+
+Built-in presets show one type of track: Audio, Instrument, MIDI, Buses and Folders. They
+need no setup.
+
+![The Edit panel: each saved preset has a name, a key menu, Update and Delete](docs/edit-keys.jpg)
+
+**Edit** lets you rename a preset, pick its key (1-9, or Auto for the next free number),
+**Update** it to the tracks shown now, or **Delete** it.
+
+## Get the most out of it
+
+- **Keep the same keys everywhere.** Drums on 1, bass on 2, guitars on 3, keys on 4, vocals
+  on 5, buses on 6. Your hands learn it after a song or two.
+- **Build up with Shift.** Press 1 for drums, then Shift+2 to add bass while you work on the
+  rhythm section.
+- **Keep it open.** Leave the window beside the Mixer while you mix. If a number key does
+  something in LUNA instead, KEYS is dim: click inside the window once and the keys are
+  yours again.
+- **Hiding is only what you see.** Use it to focus, not to mute.
+
+## Keys
+
+Keys work while the Track Show/Hide window has the keyboard, shown by the lit **KEYS** label.
+Click anywhere inside the window to give it the keyboard. Everywhere else, LUNA's own
+shortcuts work as usual.
+
+| Key | Does |
+| --- | --- |
+| 1-9 | Show only the preset on that key |
+| Shift + 1-9 | Add that preset to what's shown |
+| 0 | Show every track |
+| Up / Down, Enter | Move through the list, show or hide a track |
+| Shift + Enter | Do the same to every track since the last one you changed |
 
 ## License
 

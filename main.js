@@ -47,8 +47,11 @@ function allPresets() {
 function renderPresets() {
   const root = $('presets');
   root.innerHTML = '';
+  const keys = presets ? AddOnLogic.assignKeys(presets.list()) : new Map();
   for (const p of allPresets()) {
     const b = document.createElement('button');
+    const isAll = p.id === 'stock:all';
+    const key = isAll ? '0' : !p.stock && keys.has(p.id) ? String(keys.get(p.id)) : null;
     const present = AddOnLogic.presentIds(session, p.ids);
     b.type = 'button';
     b.className = `tbtn preset${p.stock ? '' : ' custom'}`;
@@ -59,9 +62,18 @@ function renderPresets() {
     const n = document.createElement('span');
     n.className = 'n';
     n.textContent = present.length;
+    if (key) {
+      const k = document.createElement('kbd');
+      k.textContent = key;
+      k.setAttribute('aria-hidden', 'true');
+      b.append(k);
+      b.setAttribute('aria-keyshortcuts', isAll ? '0' : `${key} Shift+${key}`);
+    }
     b.append(label, n);
     b.disabled = present.length === 0;
-    b.title = `${p.stock ? 'Built in' : 'Saved with this session'}: ${present.length} track(s). Shift-click to add to what's shown.`;
+    b.title = isAll
+      ? `Show every track: ${present.length}. Key 0.`
+      : `${p.stock ? 'Built in' : 'Saved with this session'}: ${present.length} track(s). ${key ? `Key ${key}; Shift+${key} or ` : ''}Shift-click to add to what's shown.`;
     b.onclick = (e) => act(() => AddOnLogic.recall(session, hidden, p.ids, { add: e.shiftKey }));
     root.appendChild(b);
   }
@@ -130,10 +142,19 @@ function renderEditPanel() {
   // Keep a rename in progress: do not rebuild while one of its inputs has focus.
   if (panel.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   panel.innerHTML = '';
+  const keys = AddOnLogic.assignKeys(list);
   for (const p of list) {
     const row = document.createElement('div');
     row.className = 'edit-row';
-    row.innerHTML = '<input class="field" type="text" spellcheck="false"><span class="count"></span><button type="button" class="act quiet upd" title="Replace with the tracks shown now">Update</button><button type="button" class="act quiet del">Delete</button>';
+    row.innerHTML = '<input class="field" type="text" spellcheck="false"><select class="field key"></select><span class="count"></span><button type="button" class="act quiet upd" title="Replace with the tracks shown now">Update</button><button type="button" class="act quiet del">Delete</button>';
+    const pick = row.querySelector('select');
+    const auto = keys.has(p.id) && p.key == null ? ` (${keys.get(p.id)})` : '';
+    pick.add(new Option(`Auto${auto}`, ''));
+    for (let k = 1; k <= 9; k++) pick.add(new Option(String(k), String(k)));
+    pick.value = p.key == null ? '' : String(p.key);
+    pick.title = 'Key for this preset. Auto takes the next free number.';
+    pick.setAttribute('aria-label', `Key for preset ${p.name}`);
+    pick.onchange = () => act(() => presets.setKey(p.id, pick.value ? Number(pick.value) : null));
     const input = row.querySelector('input');
     input.value = p.name;
     input.setAttribute('aria-label', `Rename preset ${p.name}`);
@@ -503,6 +524,26 @@ async function connect() {
   await bindSession();
 }
 
+// 1-9 recall the saved preset on that key (Shift adds it to what is shown), and 0 shows every
+// track, while this page has the keyboard and no field has it. A number with no preset behind
+// it goes on to LUNA. The KEYS mark is lit while the page has the keyboard: LUNA gives it the
+// keys only after a click inside the page, not when its window is merely in front.
+document.addEventListener('keydown', (e) => {
+  const k = AddOnLogic.presetKey(e);
+  if (!k || !session || !hidden) return;
+  if (k.showAll) {
+    e.preventDefault();
+    act(() => hidden.showAll());
+    return;
+  }
+  const list = presets ? presets.list() : [];
+  const keys = AddOnLogic.assignKeys(list);
+  const p = list.find((x) => keys.get(x.id) === k.index + 1);
+  if (!p || AddOnLogic.presentIds(session, p.ids).length === 0) return;
+  e.preventDefault();
+  if (!e.repeat) act(() => AddOnLogic.recall(session, hidden, p.ids, { add: k.add }));
+});
+
 // Space (with or without Shift or Cmd/Ctrl) is LUNA's transport. A browser presses a focused
 // button on Space, so on a focused button the page claims Space and presses the button once,
 // on release; anywhere else Space goes on to LUNA.
@@ -526,5 +567,17 @@ document.addEventListener('focusout', (e) => {
 window.addEventListener('blur', () => {
   spaceButton = null;
 });
+
+function paintKeysLight() {
+  const on = document.hasFocus();
+  $('keysLight').classList.toggle('on', on);
+  $('keysLight').title = on
+    ? 'Keys 1-9 recall your presets, Shift adds, 0 shows every track.'
+    : 'Click inside this window to use keys 0-9 for your presets.';
+}
+window.addEventListener('focus', paintKeysLight);
+window.addEventListener('blur', paintKeysLight);
+document.addEventListener('pointerdown', () => setTimeout(paintKeysLight, 0));
+paintKeysLight();
 
 connect();
