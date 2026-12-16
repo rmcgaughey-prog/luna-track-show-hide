@@ -1,6 +1,6 @@
 # Track Show/Hide
 
-Big session? Show/hide track groups, buses & folders with one click.
+Big session? Show/hide track groups & buses in one click.
 
 Track Show/Hide lets you show or hide your own groups of tracks, buses and folders in LUNA's Timeline and Mixer with one click or one key.
 
